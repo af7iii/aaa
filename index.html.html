@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Afinur & Arshiya — Our Story</title>
+<style>
+:root{--pink:#f28eaa;--ink:#493b50}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#211a2b;color:white;font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif}
+#stage{height:100%;width:100%;display:flex;align-items:center;justify-content:center}
+#frame{position:relative;width:min(100vw,56.25vh);height:min(177.78vw,100vh);aspect-ratio:9/16;background:#f7c8b9;overflow:hidden;box-shadow:0 0 50px #0008}
+canvas{width:100%;height:100%;display:block}
+#shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#241b301f 0%,transparent 24%,transparent 68%,#20162770 100%)}
+#hud{position:absolute;inset:auto 0 0;padding:22px 20px 20px;background:linear-gradient(transparent,#201627d9 24%,#201627f2)}
+#date{font-size:11px;letter-spacing:2.6px;text-transform:uppercase;color:#ffd5df;margin-bottom:8px}
+#caption{font-size:clamp(17px,4.5vw,23px);line-height:1.35;font-weight:700;min-height:58px;text-shadow:0 2px 12px #0005}
+#sub{font-size:12px;color:#f5dfe5;margin-top:7px;min-height:18px}
+#progress{height:3px;background:#ffffff35;border-radius:10px;margin:14px 0 12px;overflow:hidden}
+#bar{height:100%;width:0;background:#ff9eb8}
+#controls{display:flex;align-items:center;gap:10px}
+button{border:0;border-radius:30px;padding:10px 17px;background:#f28eaa;color:#351f31;font-weight:800;font-size:13px}
+button.secondary{background:#ffffff20;color:white}
+#clock{margin-left:auto;font-size:11px;color:#f7dfe7;font-variant-numeric:tabular-nums}
+#start{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;background:linear-gradient(160deg,#f7c8b9,#c68ca8 65%,#544364);z-index:3;text-align:center;padding:35px}
+#start h1{font-family:Georgia,serif;font-weight:400;font-size:clamp(38px,10vw,58px);line-height:1.05;margin:0 0 12px;color:#fff8f3}
+#start p{font-size:13px;letter-spacing:2px;color:#fff0ec;margin:0 0 28px}
+#start button{font-size:16px;padding:14px 30px}
+#hint{position:absolute;bottom:18px;font-size:10px;color:#fff9;letter-spacing:1px}
+#finish{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;background:#201927eF;z-index:4}
+#finish strong{font:42px Georgia,serif;color:#fff5f2}
+#finish span{margin-top:15px;letter-spacing:4px;font-size:11px;color:#f7b8c9}
+@media (min-aspect-ratio:9/16){#frame{height:100vh;width:56.25vh}}
+</style>
+</head>
+<body>
+<div id="stage"><div id="frame">
+<canvas id="c" width="720" height="1280"></canvas><div id="shade"></div>
+<div id="start"><h1>Afinur<br>&amp; Arshiya</h1><p>17 MOMENTS · ONE STORY</p><button id="begin">▶  PLAY OUR STORY</button><div id="hint">A LITTLE 2D ANIMATED MEMORY</div></div>
+<div id="hud">
+ <div id="date">25 DECEMBER 2025</div><div id="caption">Some stories begin quietly.</div><div id="sub">A little memory, made of moments.</div>
+ <div id="progress"><div id="bar"></div></div>
+ <div id="controls"><button id="pause">Ⅱ PAUSE</button><button id="restart" class="secondary">↻ RESTART</button><span id="clock">00:00 / 08:00</span></div>
+</div>
+<div id="finish"><strong>Afinur &amp; Arshiya</strong><span>TO BE CONTINUED… 🤍</span><button id="again" style="margin-top:30px">↻ WATCH AGAIN</button></div>
+</div></div>
+<script>
+(() => {
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),W=720,H=1280;
+const $=id=>document.getElementById(id);
+const scenes=[
+{date:'25 DECEMBER 2025 · 5:35 PM',cap:'The first time I saw you.',sub:'A cup of tea. The other side of the road. Unicafe.',place:'street',a:'tea',b:'red',dur:30},
+{date:'JANUARY 2026',cap:'A small notification. A new beginning.',sub:'An Instagram follow request… and a follow back.',place:'room',a:'casual',b:'casual',dur:22},
+{date:'12 FEBRUARY 2026',cap:'Our first conversation.',sub:'One message turned into hours of talking.',place:'room',a:'casual',b:'casual',dur:30},
+{date:'SSC EXAM SEASON · 2026',cap:'“Good luck. You can do this.”',sub:'Encouragement, little check-ins, and exam days.',place:'study',a:'school',b:'casual',dur:25},
+{date:'AFTER SSC · 2026',cap:'Even from a moving train…',sub:'I still wanted to tell you everything.',place:'train',a:'casual',b:'casual',dur:24},
+{date:'25 JUNE 2026 · 3:30–4:15 AM',cap:'“I really like you.”',sub:'A football match. Neymar entered the field. Then your “Achha”.',place:'room',a:'jersey',b:'casual',dur:32},
+{date:'15 JULY 2026',cap:'The awkward little intersection moment.',sub:'You: “Dur! Dur! Dur!” Me: completely flustered.',place:'street',a:'casual',b:'casual',dur:25},
+{date:'1 AUGUST 2026',cap:'Roses, chocolates, and a little courage.',sub:'A restaurant memory I kept replaying.',place:'cafe',a:'shirt',b:'dress',dur:27},
+{date:'30 AUGUST 2026',cap:'An unexpected meetup at Unicafe.',sub:'A few moments together. Compliments later, over messages.',place:'cafe',a:'casual',b:'dress',dur:26},
+{date:'22–25 SEPTEMBER 2026',cap:'Sylhet, photos, and missing you.',sub:'A little distance… then your “I LIKE YOUH!”',place:'hills',a:'travel',b:'casual',dur:32},
+{date:'10 OCTOBER 2026',cap:'Two little words. Two “ILY”s.',sub:'A day that made everything feel a little brighter.',place:'night',a:'casual',b:'casual',dur:24},
+{date:'11 OCTOBER 2026',cap:'A tiny locket. A big meaning.',sub:'Something small to keep close.',place:'room',a:'casual',b:'casual',dur:24},
+{date:'18–20 OCTOBER 2026',cap:'We had to learn what trust means.',sub:'A difficult misunderstanding. Boundaries, honesty, and listening.',place:'rain',a:'casual',b:'casual',dur:34},
+{date:'9–13 NOVEMBER 2026',cap:'Your birthday week.',sub:'Planning, gifts, a bouquet, and our first selfie.',place:'cafe',a:'shirt',b:'birthday',dur:30},
+{date:'18 NOVEMBER 2026',cap:'Another misunderstanding. Another lesson.',sub:'An apology, a promise, and choosing to communicate better.',place:'rain',a:'casual',b:'casual',dur:27},
+{date:'28 NOVEMBER 2026 · 3:46–5:45 PM',cap:'The sunflower date.',sub:'A rickshaw ride, your saree, hand in hand, and a day to remember.',place:'park',a:'dark',b:'saree',dur:42},
+{date:'10 DECEMBER 2026 — PRESENT',cap:'Good nights. Good mornings. Every day.',sub:'The little routines that quietly become home.',place:'park',a:'casual',b:'casual',dur:26}
+];
+let total=scenes.reduce((s,x)=>s+x.dur,0); // 480 seconds
+let t=0,playing=false,last=0,raf=0;
+const clamp=(v)=>Math.max(0,Math.min(1,v)),ease=v=>{v=clamp(v);return v*v*(3-2*v)};
+const lerp=(a,b,k)=>a+(b-a)*k;
+function rr(x,y,w,h,r,fill){ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function line(x1,y1,x2,y2,color='#59404b',w=8){ctx.strokeStyle=color;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+function text(str,x,y,size,color,align='center',font='700'){ctx.fillStyle=color;ctx.textAlign=align;ctx.font=`${font} ${size}px ui-rounded,system-ui`;ctx.fillText(str,x,y)}
+function sky(kind,p){
+ let top='#f6c9bd',bottom='#d78fa0';
+ if(kind==='night'||kind==='room'){top='#282b4a';bottom='#9a718d'}
+ if(kind==='rain'){top='#59677e';bottom='#b3a2b4'}
+ if(kind==='hills'){top='#8ec5c5';bottom='#f5c5a9'}
+ if(kind==='park'){top='#f6c6b2';bottom='#e6a6a0'}
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,top);g.addColorStop(1,bottom);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ if(kind!=='room'&&kind!=='study'){ctx.fillStyle='#fff0c7';ctx.globalAlpha=.75;ctx.beginPath();ctx.arc(560,240,68,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1}
+ for(let i=0;i<9;i++){let x=(i*113+30)%720,y=130+(i%4)*100;ctx.fillStyle='#fff';ctx.globalAlpha=.08;ctx.beginPath();ctx.arc(x,y,30+(i%3)*10,0,7);ctx.fill();ctx.globalAlpha=1}
+}
+function tree(x,y,s=1){ctx.save();ctx.translate(x,y);ctx.scale(s,s);line(0,0,0,-190,'#72504d',24);for(let i=0;i<5;i++){ctx.fillStyle=['#657e69','#789575','#8ca47a'][i%3];ctx.beginPath();ctx.arc((i-2)*42,-210-(i%2)*35,62,0,7);ctx.fill()}ctx.restore()}
+function ground(kind){
+ if(kind==='room'||kind==='study'){rr(0,790,720,490,0,'#806174');rr(55,350,610,440,18,'#d8b5ad');rr(82,380,556,380,8,'#f2d8c8');rr(105,420,510,300,5,'#d3b0ad');return}
+ if(kind==='train'){rr(0,790,720,490,0,'#6e5b64');rr(70,330,580,500,18,'#d9d0c4');rr(100,360,520,410,8,'#8ab5bd');return}
+ rr(0,800,720,480,0,kind==='rain'?'#747184':'#9b806f');
+ if(kind==='park'||kind==='street'||kind==='cafe'){tree(75,850,.8);tree(640,850,.9)}
+ if(kind==='hills'){ctx.fillStyle='#5b9a8a';ctx.beginPath();ctx.moveTo(0,790);ctx.lineTo(160,490);ctx.lineTo(330,790);ctx.fill();ctx.fillStyle='#438574';ctx.beginPath();ctx.moveTo(270,790);ctx.lineTo(500,430);ctx.lineTo(720,790);ctx.fill()}
+ if(kind==='cafe'){rr(65,430,590,390,15,'#c58c80');rr(85,450,550,260,10,'#f3d5bc');text('UNICAFE',360,520,38,'#82535b')}
+ if(kind==='street'){rr(0,780,720,100,0,'#655c68');line(0,840,720,840,'#e7d4b6',5)}
+ if(kind==='park'){for(let i=0;i<12;i++){ctx.fillStyle='#fff3e2';ctx.globalAlpha=.7;ctx.beginPath();ctx.arc((i*67+20)%720,900+(i%3)*60,5,0,7);ctx.fill();ctx.globalAlpha=1}}
+}
+function person(x,y,kind,phase,pose='stand',scale=1){
+ ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+ let female=kind==='red'||kind==='dress'||kind==='birthday'||kind==='saree';
+ let shirt='#42536c',pants='#273449',skin='#c98768',hair=female?'#211b25':'#2a2024';
+ if(kind==='red')shirt='#c94b59';
+ if(kind==='school')shirt='#e8e4dc';
+ if(kind==='jersey')shirt='#315a9a';
+ if(kind==='shirt')shirt='#d9e0df';
+ if(kind==='travel')shirt='#d18a64';
+ if(kind==='dark')shirt='#303543';
+ if(kind==='dress')shirt='#8d536b';
+ if(kind==='birthday')shirt='#e9a1b1';
+ if(kind==='saree')shirt='#d9a34e';
+ let walk=Math.sin(phase*7)*8, bob=Math.sin(phase*7)*5;
+ ctx.translate(0,bob);
+ // shadow
+ ctx.fillStyle='#30212c33';ctx.beginPath();ctx.ellipse(0,5,60,14,0,0,7);ctx.fill();
+ // legs
+ if(pose==='walk'){line(-17, -112, -22+walk,-25,pants,20);line(17,-112,22-walk,-25,pants,20);line(-22+walk,-25,-48+walk,-8,'#f1d7c8',12);line(22-walk,-25,44-walk,-8,'#f1d7c8',12)}
+ else{line(-17,-112,-20,-18,pants,20);line(17,-112,20,-18,pants,20);line(-20,-18,-42,-8,'#f1d7c8',12);line(20,-18,42,-8,'#f1d7c8',12)}
+ // torso / skirt
+ if(female){ctx.fillStyle=shirt;ctx.beginPath();ctx.moveTo(-31,-225);ctx.quadraticCurveTo(0,-242,31,-225);ctx.lineTo(55,-112);ctx.quadraticCurveTo(0,-90,-55,-112);ctx.closePath();ctx.fill()}
+ else{rr(-36,-235,72,125,20,shirt)}
+ // saree drape
+ if(kind==='saree'){ctx.strokeStyle='#f7d68b';ctx.lineWidth=13;ctx.beginPath();ctx.moveTo(-24,-230);ctx.quadraticCurveTo(15,-190,34,-112);ctx.stroke();ctx.strokeStyle='#9b4e5b';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-24,-230);ctx.quadraticCurveTo(15,-190,34,-112);ctx.stroke()}
+ // arms
+ let armSwing=pose==='walk'?walk:Math.sin(phase*2)*3;
+ line(-31,-218,-52-armSwing,-145,skin,15);line(31,-218,52+armSwing,-145,skin,15);
+ if(pose==='phone'||pose==='tea'){line(32,-210,55,-260,skin,14);rr(45,-285,27,42,5,'#37333d')}
+ // neck + head
+ rr(-12,-270,24,38,8,skin);
+ ctx.fillStyle=skin;ctx.beginPath();ctx.ellipse(0,-315,48,58,0,0,7);ctx.fill();
+ // hair
+ ctx.fillStyle=hair;ctx.beginPath();ctx.arc(0,-337,49,Math.PI,Math.PI*2);ctx.lineTo(48,-309);ctx.quadraticCurveTo(30,-350,17,-354);ctx.quadraticCurveTo(-10,-326,-47,-306);ctx.closePath();ctx.fill();
+ if(female){ctx.beginPath();ctx.ellipse(-43,-300,13,44,-.15,0,7);ctx.ellipse(43,-300,13,44,.15,0,7);ctx.fill();if(kind==='saree'){ctx.strokeStyle='#e6c8a0';ctx.lineWidth=5;ctx.beginPath();ctx.arc(47,-303,9,0,7);ctx.stroke();ctx.fillStyle='#fff0c9';ctx.beginPath();ctx.arc(47,-292,5,0,7);ctx.fill()}}
+ // face
+ ctx.fillStyle='#38272d';ctx.beginPath();ctx.arc(-17,-316,4,0,7);ctx.arc(17,-316,4,0,7);ctx.fill();
+ ctx.strokeStyle='#874c51';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,-297,10,.2,Math.PI-.2);ctx.stroke();
+ ctx.restore();
+}
+function bubble(x,y,str,alpha=1){ctx.save();ctx.globalAlpha=alpha;rr(x-155,y-54,310,75,22,'#fff9f0');ctx.fillStyle='#fff9f0';ctx.beginPath();ctx.moveTo(x-10,y+19);ctx.lineTo(x+8,y+42);ctx.lineTo(x+24,y+18);ctx.fill();text(str,x,y-8,20,'#6b4b59');ctx.restore()}
+function prop(type,x,y,scale=1){
+ ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+ if(type==='tea'){rr(-24,-36,48,55,8,'#fff0d9');rr(-17,-27,34,40,5,'#b97853');ctx.strokeStyle='#fff0d9';ctx.lineWidth=6;ctx.beginPath();ctx.arc(25,-10,14,-1.5,1.5);ctx.stroke();for(let i=0;i<3;i++){ctx.strokeStyle='#fff9';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-9,-45-i*5);ctx.quadraticCurveTo(-20,-62-i*4,-8,-70-i*5);ctx.stroke()}}
+ if(type==='rose'){line(0,0,0,-90,'#52795b',5);ctx.fillStyle='#d94f72';ctx.beginPath();ctx.arc(0,-98,18,0,7);ctx.fill();ctx.fillStyle='#f6a3b2';ctx.beginPath();ctx.arc(-8,-105,9,0,7);ctx.fill()}
+ if(type==='sunflower'){line(0,0,0,-100,'#4b8258',6);for(let i=0;i<10;i++){ctx.save();ctx.rotate(i*Math.PI/5);rr(-7,-135,14,38,8,'#f7c74f');ctx.restore()}ctx.fillStyle='#75472e';ctx.beginPath();ctx.arc(0,-112,19,0,7);ctx.fill()}
+ if(type==='gift'){rr(-40,-55,80,55,6,'#e6a0b4');rr(-8,-55,16,55,3,'#f7d68b');rr(-40,-58,80,12,4,'#f7d68b')}
+ if(type==='locket'){ctx.strokeStyle='#e8cc85';ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,-30,24,0,7);ctx.stroke();ctx.fillStyle='#e8cc85';ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(-20,17);ctx.lineTo(0,38);ctx.lineTo(20,17);ctx.closePath();ctx.fill()}
+ if(type==='phone'){rr(-24,-50,48,90,10,'#30313e');rr(-18,-40,36,68,5,'#b8d9df');text('♡',0,3,24,'#d66b92')}
+ ctx.restore();
+}
+function drawBackground(kind,p){
+ sky(kind,p);ground(kind);
+ if(kind==='street'&&p<.8){rr(300,740,120,40,8,'#5c3c42');text('UNICAFE',360,768,17,'#fff0df')}
+ if(kind==='train'){for(let i=0;i<7;i++){let x=(i*130-(p*500)%130);rr(x,380,90,250,6,'#e4f2e9');ctx.fillStyle='#80b9c2';ctx.fillRect(x+8,390,74,225)}}
+ if(kind==='study'){rr(100,680,520,22,5,'#8c5c52');for(let i=0;i<5;i++)rr(150+i*80,610,50,70,3,['#d9a7a0','#a7c0b3','#e8cf9e'][i%3])}
+ if(kind==='rain'){for(let i=0;i<60;i++){let x=(i*97+(p*300)%720)%720,y=(i*71+p*800)%900;line(x,y,x-12,y+32,'#e0e6f0',2)}}
+}
+function drawScene(index,local,global){
+ const s=scenes[index],p=local/s.dur;
+ drawBackground(s.place,p);
+ let y=950,move=ease((p-.08)/.55);
+ if(s.place==='street'&&index===0){
+   person(220,y,'tea',global,'tea',1.03);person(545,y,'red',global,'stand',1.03);prop('tea',220,780,.9);
+   if(p>.38)bubble(535,510,'Arshiya',ease((p-.38)/.15));
+   if(p>.65){ctx.globalAlpha=ease((p-.65)/.2);for(let i=0;i<8;i++){ctx.fillStyle='#fff7e9';ctx.beginPath();ctx.arc(220+i*4,620-i*30,12,0,7);ctx.fill()}ctx.globalAlpha=1}
+ } else {
+   let together=['cafe','park'].includes(s.place);
+   let ax=together?280:245,bx=together?450:510;
+   if(s.place==='train')ax=340;
+   if(s.place==='hills'){ax=250;bx=480}
+   person(ax,y,s.a,global,p>.28&&p<.8?'walk':'stand',1.03);
+   person(bx,y,s.b,global,p>.28&&p<.8?'walk':'stand',1.03);
+   if(index===1||index===2||index===3||index===4||index===5||index===10||index===11||index===16){
+     prop('phone',ax+80,760,.75);
+   }
+   if(index===7){prop('rose',365,805,.8);prop('gift',440,820,.7)}
+   if(index===9){for(let i=0;i<3;i++){ctx.fillStyle='#fff';ctx.globalAlpha=.65;ctx.beginPath();ctx.arc(130+i*50,570+i*20,8,0,7);ctx.fill()} }
+   if(index===11){prop('locket',365,810,.8)}
+   if(index===13){prop('gift',340,830,.8);prop('rose',430,820,.8)}
+   if(index===15){prop('sunflower',360,815,.95);if(p>.25){line(ax+38,740,bx-38,740,'#c98768',12)}}
+   if(index===12||index===14){if(p>.25)bubble(360,520,index===12?'Let’s understand each other.':'I’m sorry. I’ll do better.',ease((p-.25)/.15))}
+   if(index===5&&p>.52)bubble(365,490,'“Achha.”',ease((p-.52)/.12));
+   if(index===6&&p>.45)bubble(480,480,'“Dur! Dur! Dur!”',ease((p-.45)/.12));
+   if(index===9&&p>.55)bubble(360,480,'“I LIKE YOUH!”',ease((p-.55)/.12));
+   if(index===10&&p>.42)bubble(360,480,'“ILY”  ·  “ILY”',ease((p-.42)/.12));
+ }
+ // scene transitions
+ let fade=Math.min(ease(p/.08),ease((1-p)/.08));ctx.fillStyle=`rgba(37,25,40,${1-fade})`;ctx.fillRect(0,0,W,H);
+ if(index===15&&p>.75){ctx.fillStyle=`rgba(30,29,38,${ease((p-.75)/.25)*.48})`;ctx.fillRect(0,0,W,H)}
+ if(index===16&&p>.7){text('♡',360,360,90,'#fff1f0');}
+}
+let starts=[],acc=0;for(const s of scenes){starts.push(acc);acc+=s.dur}
+function sceneAt(sec){let i=scenes.length-1;for(let n=0;n<scenes.length;n++){if(sec<starts[n]+scenes[n].dur){i=n;break}}return i}
+function draw(){
+ const i=sceneAt(t),s=scenes[i],local=t-starts[i];
+ ctx.clearRect(0,0,W,H);
+ drawScene(i,local,t);
+ $('date').textContent=s.date;$('caption').textContent=s.cap;$('sub').textContent=s.sub;
+ $('bar').style.width=(t/480*100)+'%';
+ $('clock').textContent=fmt(t)+' / 08:00';
+}
+function fmt(v){let n=Math.floor(v);return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
+function loop(now){if(!playing)return;if(!last)last=now;let dt=Math.min((now-last)/1000,.08);last=now;t+=dt;if(t>=480){t=480;playing=false;draw();$('pause').textContent='▶ PLAY';$('finish').style.display='flex';return}draw();raf=requestAnimationFrame(loop)}
+function play(){if(t>=480)t=0;playing=true;last=0;$('pause').textContent='Ⅱ PAUSE';$('start').style.display='none';$('finish').style.display='none';cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
+$('begin').onclick=play;
+$('pause').onclick=()=>{if(playing){playing=false;cancelAnimationFrame(raf);$('pause').textContent='▶ PLAY'}else play()};
+$('restart').onclick=()=>{t=0;draw();play()};
+$('again').onclick=()=>{t=0;draw();play()};
+draw();
+})();
+</script>
+</body>
+</html>
